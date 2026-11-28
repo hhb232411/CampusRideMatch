@@ -119,6 +119,7 @@ def run_experiment(output, sizes=(100, 1000, 5000), *, users=100, seed=DEFAULT_S
                             plans.append({"size": size, "condition": condition, "query": key[0], "case": key[1],
                                           "id": plan[0], "parent": plan[1], "detail": plan[3]})
                 for round_id in range(rounds):
+                    # Shuffle cases and alternate index order to reduce order effects.
                     rng = random.Random(seed + size * 100 + round_id)
                     order = list(enumerate(workload))
                     rng.shuffle(order)

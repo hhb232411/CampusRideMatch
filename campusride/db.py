@@ -76,6 +76,7 @@ def apply_migrations(connection):
 
 def _migrate_request_history(connection):
     """Rebuild the two lifecycle tables so repeated historical attempts are possible."""
+    # SQLite requires foreign keys off while replacing the referenced tables.
     connection.commit()
     connection.execute("PRAGMA foreign_keys = OFF")
     try:
@@ -169,6 +170,7 @@ def migrate_db_command():
 
 def audit_checks(connection):
     """Count invariant violations without repairing or changing any records."""
+    # These joins catch cross-table rules that a row-level CHECK cannot enforce.
     return {
         "foreign_keys": len(connection.execute("PRAGMA foreign_key_check").fetchall()),
         "seat_mismatch": connection.execute(
@@ -247,6 +249,7 @@ def audit_checks(connection):
 def audit_db_command():
     """Report relational and lifecycle invariant violations from one snapshot."""
     connection = get_db()
+    # One read snapshot keeps the related counts comparable during concurrent writes.
     connection.execute("BEGIN")
     try:
         checks = audit_checks(connection)

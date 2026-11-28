@@ -35,6 +35,7 @@ def get_areas():
 def find_schedule_conflict(database, user_id, trip_date, start_time, end_time,
                            exclude_trip_id=None):
     """Return one active published/joined trip overlapping the candidate interval."""
+    # Closed intervals overlap when each starts before the other ends.
     return database.execute(
         """
         SELECT DISTINCT t.id, t.trip_date, t.start_time, t.end_time
@@ -62,6 +63,7 @@ def conflict_message(conflict):
 
 
 def get_trip_or_404(trip_id):
+    # Count active members separately so publisher review rows cannot multiply them.
     trip = get_db().execute(
         """
         SELECT t.*, p.display_name AS publisher_name, p.email AS publisher_email,
@@ -260,6 +262,7 @@ def insights():
 @bp.route("/publish", methods=("GET", "POST"))
 @login_required
 def publish():
+    # Hold the write lock across conflict detection and insertion.
     with immediate_transaction(get_db()) if request.method == "POST" else nullcontext():
         if request.method == "POST":
             error = validate_trip_form(request.form)
@@ -349,6 +352,7 @@ def detail(trip_id):
 @bp.route("/<int:trip_id>/edit", methods=("GET", "POST"))
 @login_required
 def edit(trip_id):
+    # Re-read the trip and active-member count after acquiring the write lock.
     with immediate_transaction(get_db()) if request.method == "POST" else nullcontext():
         trip = get_trip_or_404(trip_id)
         if trip["publisher_id"] != g.user["id"]:
@@ -363,6 +367,7 @@ def edit(trip_id):
         ).fetchone()[0]
         if request.method == "POST":
             if active_count:
+                # Matching fields are fixed once someone has joined.
                 origin_detail = request.form.get("origin_detail", "").strip() or None
                 destination_detail = request.form.get("destination_detail", "").strip() or None
                 if len(origin_detail or "") > 200 or len(destination_detail or "") > 200:
@@ -416,6 +421,7 @@ def edit(trip_id):
 @login_required
 def cancel_trip(trip_id):
     database = get_db()
+    # Change the trip, requests, participants and notifications atomically.
     with immediate_transaction(database):
         trip = get_trip_or_404(trip_id)
         if trip["publisher_id"] != g.user["id"]:
@@ -453,6 +459,7 @@ def cancel_trip(trip_id):
 @login_required
 def complete_trip(trip_id):
     database = get_db()
+    # A conditional update prevents either terminal state from replacing the other.
     with immediate_transaction(database):
         trip = get_trip_or_404(trip_id)
         if trip["publisher_id"] != g.user["id"]:
@@ -556,6 +563,7 @@ def accept_request(request_id):
     database = get_db()
     error = None
     try:
+        # Serialize acceptance with edits and other seat-changing operations.
         database.execute("BEGIN IMMEDIATE")
         current = get_owned_request_or_404(request_id)
         if current["requester_id"] == current["publisher_id"]:
@@ -578,6 +586,7 @@ def accept_request(request_id):
             elif conflict:
                 error = conflict_message(conflict)
         if not error:
+            # Reserve a seat only while the trip is still open; rollback undoes all later writes.
             updated = database.execute(
                 """UPDATE trips
                    SET available_seats = available_seats - 1,
@@ -666,6 +675,7 @@ def end_participation(participant_id, new_status, require_publisher):
         if linked_request is None:
             database.rollback()
             return participant["trip_id"], "Participation data is inconsistent; no changes were saved."
+        # End membership, return one seat and close its request in the same transaction.
         updated = database.execute(
             """UPDATE trip_participants SET status = ?, ended_at = CURRENT_TIMESTAMP
                WHERE id = ? AND status = 'Active'""",

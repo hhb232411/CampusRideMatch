@@ -85,6 +85,7 @@ def generate_database(database_path, trip_count, user_count=100, *, seed=DEFAULT
                  rng.randint(1, 3), capacity, capacity - active, status, stamp, stamp),
             ).lastrowid
             if status != "Cancelled":
+                # Reserve both publisher and participants against later synthetic trips.
                 for user in [publisher] + participants:
                     bookings[(user, day)].append((start, end))
             for user in participants:
@@ -105,6 +106,7 @@ def generate_database(database_path, trip_count, user_count=100, *, seed=DEFAULT
                             (trip, reviewer, reviewee, rng.choices(range(1, 6), [5, 10, 20, 35, 30])[0],
                              "Synthetic evaluation review", review_time))
             others = [u for u in candidates if u not in participants]
+            # Historical requests broaden the workload without adding active seats.
             rng.shuffle(others)
             for user in others[:rng.randint(0, min(3, len(others)))]:
                 state = rng.choice(["Pending", "Rejected", "Cancelled"]) if status in ("Open", "Full") else rng.choice(["Rejected", "Cancelled"])
