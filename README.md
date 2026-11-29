@@ -62,9 +62,6 @@ python -m unittest discover -s tests -v
 
 The suite contains 34 tests and uses isolated test databases. It covers request and trip lifecycles, permissions, rollback and seat consistency, and regression checks for the evaluation queries. `audit-db` checks foreign keys and cross-table business rules for the current local database.
 
-### Recording sandbox
-
-The separate `VIDEO_HANDOFF.zip` contains the Windows setup and per-clip recovery scripts, a recording guide, and the single-presenter script. Extract `VIDEO_HANDOFF/` next to `app.py`, then follow its `RECORDING_GUIDE.md`. It starts an isolated demo on port 5055 and stores its data in its own `.runtime/` directory.
 
 ## Database design
 
@@ -111,8 +108,8 @@ The two runs contain 31,680 recorded timings. See the [method, limitations, and 
 
 ## Credits
 
-- The campus illustration was supplied by the project team. The local WebP version appears on the home and sign-in pages. [Illustration asset](campusride/static/campus-illustration.webp)
-- The application uses system fonts and project-local styles and scripts. Tabler served as a visual reference. [Tabler demo](https://preview.tabler.io/)
-- Flask and its related libraries are installed from the dependency files, and SQLite is accessed through Python’s standard library. [Pallets](https://palletsprojects.com/) · [SQLite copyright and licensing](https://sqlite.org/copyright.html)
-- The conceptual diagram is editable in draw.io. Matplotlib was used to render the recorded benchmark results. Playwright operated Microsoft Edge for browser checks and screenshots. [draw.io](https://www.drawio.com/) · [Matplotlib license](https://matplotlib.org/stable/project/license.html) · [Playwright for Python](https://playwright.dev/python/)
-- OpenAI Codex assisted with UI refinement, diagram layout, documentation, browser verification and release preparation.
+- Campus illustration provided by the project team.
+- UI design inspired by [Tabler](https://tabler.io/).
+- Built with [Flask](https://flask.palletsprojects.com/) and [SQLite](https://sqlite.org/).
+- [Draw.io](https://www.drawio.com/), [Matplotlib](https://matplotlib.org/) and [Playwright](https://playwright.dev/) were used for diagrams, visualization and testing.
+- OpenAI Codex was used for AI-assisted development and documentation.
