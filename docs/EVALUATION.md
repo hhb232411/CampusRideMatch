@@ -1,6 +1,6 @@
 # Evaluation and Results
 
-This section evaluates the SQL access paths of Campus Ride Match as a database course prototype. It reports actual measurements from two complete runs on 10 November 2026. It replaces the earlier September experiment, whose joined-trip query returned no rows and whose index-removal baseline also removed integrity indexes. The earlier timings are not comparable to the corrected workload.
+This document reports measurements of Campus Ride Match’s SQL access paths from two complete runs on 10 November 2026.
 
 ## Experimental Setup
 
@@ -30,6 +30,10 @@ Integer primary-key access, SQLite-created unique indexes and the two partial un
 Page size, cache size, journal mode, retained indexes, UTC start/end times and SHA-256 hashes of the schema, routes and benchmark sources are recorded with each run. The primary run started at `2026-11-10T01:56:00.370562+00:00`. Tests and plotting were run outside the timed experiments. No artificial sleeps, parallel benchmark clients or cache-flushing claims are involved.
 
 All experiment databases live in a temporary directory and are deleted after use. Generation refuses existing files and any destination inside the application's `instance/` directory. Neither the business database nor the demonstration database is initialized or modified.
+
+### Source provenance
+
+The `source_sha256` entries in both saved `metadata.json` files match the archived experiment sources byte for byte. The release uses LF line endings where those copies used CRLF in the four Python files. This accounts for the entire difference in `evaluation_workload.py`. The release also adds comments to `generate_test_data.py`, `evaluate_queries.py` and `trips.py`, and passes a `today` value to the trip-detail template. The schema, executed SQL and experiment logic are unchanged. The SQL extracted from the current application exactly matches all 33 saved cases per run, and the targeted test also verified SQL parity with the live Flask routes. Both metadata files retain the original hashes.
 
 ## Dataset and Workload
 
@@ -179,7 +183,7 @@ Limitations:
 - Alternating order and repeating the whole experiment reduce bias but do not remove background activity, CPU-frequency changes or Python allocation overhead. IQRs are descriptive, not statistical significance tests.
 - SQLite automatic indexes are allowed equally in both conditions; other versions or planner statistics may produce other access paths. No `ANALYZE` tuning experiment was performed.
 - Removing a set of ordinary indexes preserves constraints, but does not isolate individual index effects, index storage costs or write-maintenance overhead.
-- These are SELECT benchmarks without sustained concurrent readers/writers, lock-wait analysis, HTTP rendering or browser measurements. Stage 1's deterministic concurrency correctness tests are separate evidence, not a performance load test.
+- The SELECT benchmarks measure single-connection query execution. Sustained concurrency, lock-wait analysis, HTTP rendering and browser measurements are outside their scope. Separate deterministic tests verify concurrent-write correctness.
 - The date/time model remains server-local text with minute precision. The experiment freezes its logical date and time for reproducibility.
 
 ## Reproduction and Artifact Map
@@ -214,4 +218,4 @@ The benchmark needs only the application dependencies; Matplotlib is needed for 
 | `workload_rounds.csv`, `summary.csv` | Equal-case round averages and headline summaries |
 | [Figures and figure data](evaluation/figures/) | Two 300-dpi PNGs, two editable SVGs, cross-run CSVs and verification manifest |
 
-The plotting command recomputes saved case/workload summaries from raw samples and checks balanced order, validation results, identical regenerated data/workloads and identical plans before drawing figures. Both charts were visually inspected for readable English labels and unclipped layout. The full automated suite passed **34/34 tests in 14.214 seconds**, comprising the unchanged Stage 1 suite of 29 tests and five evaluation regression tests. These tests cover safe generation, reproducibility, business rules, preserved unique constraints, actual-route SQL parity, non-empty result equivalence and balanced saved measurements.
+The plotting command recomputes saved case/workload summaries from raw samples and checks balanced order, validation results, identical regenerated data/workloads and identical plans before drawing figures. The full automated suite accompanying the experiment passed **34/34 tests**. The five evaluation tests cover safe generation, reproducibility, business rules, preserved unique constraints, actual-route SQL parity, non-empty result equivalence and balanced saved measurements.

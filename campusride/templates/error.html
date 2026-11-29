@@ -1,0 +1,11 @@
+
+{% extends 'base.html' %}
+{% block title %}{{ error.code }} · CampusRideMatch{% endblock %}
+{% block content %}
+<section class="card error-page">
+  <p class="error-code">{{ error.code }}</p>
+  <h1>{{ _(error_title) }}</h1>
+  {% if error.code == 400 and error.description == 'Invalid CSRF token.' %}<p>{{ _('This form has expired. Open the page again and retry.') }}</p>{% endif %}
+  <a class="button" href="{{ url_for('index') }}">{{ _('Home') }}</a>
+</section>
+{% endblock %}

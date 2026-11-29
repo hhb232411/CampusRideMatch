@@ -1,43 +1,58 @@
+
+{% from '_ui.html' import brand, navlink with context %}
 <!doctype html>
-<html lang="{{ 'zh-HK' if current_language == 'zh' else 'en' }}">
+<html lang="{{ 'zh-CN' if current_language == 'zh' else 'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Campus Ride Match{% endblock %}</title>
+  <meta name="theme-color" content="#f3f7fc">
+  <title>{% block title %}CampusRideMatch{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="{{ url_for('static', filename='red-car-tab.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
-<body>
+<body class="page-{{ (request.endpoint or 'error')|replace('.', '-') }}">
+  <a class="skip-link" href="#main">{{ _('Skip to content') }}</a>
   <header class="site-header">
-    <nav class="container nav">
-      <a class="brand" href="{{ url_for('index') }}">Campus Ride Match</a>
-      <div class="nav-links">
-        <a href="{{ url_for('trips.search') }}">{{ _('Search') }}</a>
-        <a href="{{ url_for('trips.insights') }}">{{ _('Insights') }}</a>
-        {% if g.user %}
-          <a href="{{ url_for('trips.publish') }}">{{ _('Publish') }}</a>
-          <a href="{{ url_for('trips.my_trips') }}">{{ _('My trips') }}</a>
-          <a href="{{ url_for('trips.requests_dashboard') }}">{{ _('Requests') }}</a>
-          <a class="notification-link" href="{{ url_for('notifications.list_notifications') }}">{{ _('Notifications') }}{% if g.unread_notification_count %}<span class="notification-badge" aria-label="{{ g.unread_notification_count }} unread">{{ g.unread_notification_count }}</span>{% endif %}</a>
-          <a href="{{ url_for('auth.profile') }}">{{ g.user['display_name'] }}</a>
-          <form class="inline" action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-button">{{ _('Log out') }}</button></form>
-        {% else %}
-          <a href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a>
-          <a href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
-        {% endif %}
-        <form class="language-switcher" action="{{ url_for('set_language', language='zh' if current_language == 'en' else 'en') }}" method="post">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}">
-          <button type="submit" aria-label="Switch language">{{ '中文' if current_language == 'en' else 'EN' }}</button>
-        </form>
+    <nav class="container nav" aria-label="{{ _('Main navigation') }}">
+      {{ brand() }}
+      <button class="secondary mobile-menu" type="button" aria-controls="nav-content" aria-expanded="false" aria-label="{{ _('Main navigation') }}">{{ _('Menu') }}</button>
+      <div class="nav-content" id="nav-content">
+        <div class="nav-links">
+          {{ navlink('trips.search', 'Search trips') }}
+          {% if g.user %}{{ navlink('trips.my_trips', 'My trips') }}{{ navlink('trips.requests_dashboard', 'Requests') }}{% endif %}
+          {{ navlink('trips.insights', 'Insights') }}
+        </div>
+        <div class="nav-tools">
+          <form class="language-switcher" action="{{ url_for('set_language', language='zh' if current_language == 'en' else 'en') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="quiet" aria-label="{{ _('Switch language') }}"><span>{{ '中文' if current_language == 'en' else 'EN' }}</span></button>
+          </form>
+          {% if g.user %}
+            <a class="button quiet notification-link" href="{{ url_for('notifications.list_notifications') }}" aria-label="{{ _('Notifications') }}{% if g.unread_notification_count %} ({{ g.unread_notification_count }}){% endif %}"{% if request.endpoint == 'notifications.list_notifications' %} aria-current="page"{% endif %}>{{ _('Notifications') }}{% if g.unread_notification_count %}<span class="notification-badge">{{ g.unread_notification_count }}</span>{% endif %}</a>
+            <details class="account-menu">
+              <summary aria-label="{{ _('My profile') }}"><span>{{ g.user['display_name'] }}</span></summary>
+              <div class="account-panel">
+                {{ navlink('auth.profile', 'My profile') }}
+                <form action="{{ url_for('auth.logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="quiet">{{ _('Log out') }}</button></form>
+              </div>
+            </details>
+            <a class="button nav-cta" href="{{ url_for('trips.publish') }}">{{ _('Publish') }}</a>
+          {% else %}
+            {{ navlink('auth.login', 'Log in') }}
+            <a class="button nav-cta" href="{{ url_for('auth.register') }}">{{ _('Register') }}</a>
+          {% endif %}
+        </div>
       </div>
     </nav>
   </header>
-  <main class="container">
+  <main class="container main" id="main">
     {% for category, message in get_flashed_messages(with_categories=true) %}
-      <div class="flash {{ category }}">{{ _(message) }}</div>
+      <div class="flash {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}"><span>{{ _(message) }}</span></div>
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
-  <script>document.querySelectorAll('form[method="post"], form[method="POST"]').forEach(form => { if (!form.querySelector('input[name="csrf_token"]')) { const input=document.createElement('input'); input.type='hidden'; input.name='csrf_token'; input.value='{{ csrf_token() }}'; form.prepend(input); } });</script>
+  <footer class="site-footer"><div class="container footer-content"><span>CampusRideMatch</span><a href="{{ url_for('trips.insights') }}">{{ _('Insights') }}</a></div></footer>
 </body>
 </html>

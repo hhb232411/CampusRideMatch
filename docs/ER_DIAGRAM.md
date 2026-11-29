@@ -1,6 +1,14 @@
-# Campus Ride Match ER Diagram
+# Conceptual ER Diagram and Relational Schema
 
-This diagram represents the tables and columns in `schema.sql`. Partial unique indexes and detailed checks are described in [DATABASE_DESIGN.md](DATABASE_DESIGN.md).
+[Relational Schema Diagram (PNG)](figures/relational-schema-diagram.png)
+
+[Conceptual ER Diagram (Chen notation, PNG)](figures/conceptual-er-diagram.png)
+
+[Conceptual ER Diagram (editable Draw.io source)](figures/conceptual-er-diagram.drawio)
+
+The conceptual diagram distinguishes Join Request from Participation to preserve the history of each application and the participation it may produce. A participation episode belongs to the requester and trip of its originating request. Reviews form a ternary relationship among the trip, reviewer, and reviewee, with one review per ordered triple. The relational schema implements this relationship with a surrogate ID and a unique constraint on the triple.
+
+The Mermaid diagram below lists the relational tables and columns in `schema.sql`. See the description of partial unique indexes and other constraints in [Database Design](DATABASE_DESIGN.md).
 
 ```mermaid
 erDiagram

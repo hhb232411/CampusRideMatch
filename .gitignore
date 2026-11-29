@@ -2,10 +2,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
-instance/*.sqlite
-instance/*.sqlite3
-instance/*.db
-instance/.secret_key
+/instance/*
 !instance/.gitkeep
 
 # Private local configuration and databases (at any depth)
@@ -44,3 +41,8 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+
+# Separate recording and release downloads
+/VIDEO_HANDOFF/
+/CampusRideMatch-Final.zip
+/VIDEO_HANDOFF.zip

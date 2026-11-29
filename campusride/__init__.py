@@ -4,6 +4,8 @@ from pathlib import Path
 
 from flask import Flask, abort, g, redirect, render_template, request, session
 
+from werkzeug.exceptions import HTTPException
+
 from . import auth, db, notifications, trips
 from .i18n import get_language, translate
 
@@ -14,6 +16,8 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("CAMPUSRIDE_SECRET_KEY") or _local_secret(app.instance_path),
         DATABASE=os.path.join(app.instance_path, "campusride.sqlite"),
+        # Browser cookies are shared across ports on the same host.
+        SESSION_COOKIE_NAME="campusride_redesign_session",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("CAMPUSRIDE_SECURE_COOKIES") == "1",
@@ -49,6 +53,22 @@ def create_app(test_config=None):
         return {"_": translate, "current_language": get_language(),
                 "csrf_token": lambda: session["csrf_token"]}
 
+    @app.errorhandler(HTTPException)
+    def render_http_error(error):
+        """Use the site layout while preserving HTTP status and headers."""
+        titles = {
+            400: "The request could not be processed.",
+            403: "This page is unavailable to your account.",
+            404: "This page could not be found.",
+            405: "This action is unavailable.",
+            500: "Something went wrong. Try again.",
+        }
+        response = error.get_response()
+        response.set_data(render_template(
+            "error.html", error=error, error_title=titles.get(error.code, error.name)
+        ))
+        return response
+
     @app.post("/language/<language>")
     def set_language(language):
         if language in ("en", "zh"):
@@ -68,7 +88,7 @@ def create_app(test_config=None):
                 (SELECT COUNT(*) FROM users) AS user_count
             """
         ).fetchone()
-        return render_template("index.html", statistics=statistics)
+        return render_template("index.html", statistics=statistics, areas=trips.get_areas())
 
     return app
 

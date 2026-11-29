@@ -345,7 +345,7 @@ def detail(trip_id):
         "trips/detail.html", trip=trip, participants=participants,
         viewer_request=viewer_request, viewer_participation=viewer_participation,
         visible_contacts=visible_contacts, can_see_publisher_contact=can_see_publisher_contact,
-        trip_expired=trip_has_expired(trip),
+        trip_expired=trip_has_expired(trip), today=date.today().isoformat(),
     )
 
 

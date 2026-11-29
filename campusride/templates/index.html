@@ -1,16 +1,42 @@
+
 {% extends 'base.html' %}
-{% block title %}{{ _('Home') }} - Campus Ride Match{% endblock %}
+{% from '_ui.html' import area_filter, date_input with context %}
+{% block title %}{{ _('Home') }} · CampusRideMatch{% endblock %}
 {% block content %}
 <section class="hero">
-  <p class="eyebrow">{{ _('Campus travel made easier') }}</p>
-  <h1>{{ _('Share campus journeys, simply.') }}</h1>
-  <p>{{ _('Publish a plan, find a compatible time range, and coordinate after the publisher accepts.') }}</p>
-  <div class="actions hero-actions"><a class="button" href="{{ url_for('trips.search') }}">{{ _('Find a trip') }}</a>{% if g.user %}<a class="button secondary" href="{{ url_for('trips.publish') }}">{{ _('Publish a trip') }}</a>{% else %}<a class="button secondary" href="{{ url_for('auth.register') }}">{{ _('Create an account') }}</a>{% endif %}</div>
+  <img class="hero-art" src="{{ url_for('static', filename='campus-illustration.webp') }}" alt="" width="2400" height="960" fetchpriority="high">
+  <div class="container hero-content">
+    <div class="hero-copy">
+      <h1>{{ _('Campus rides, shared.') }}</h1>
+      <p>{{ _('Share campus journeys with people going your way, from the morning commute to the ride home.') }}</p>
+      <div class="actions hero-actions">
+        <a class="button" href="#ride-search">{{ _('Find a trip') }}</a>
+        <a class="button secondary" href="{{ url_for('trips.publish' if g.user else 'auth.register') }}">{{ _('Publish a trip') if g.user else _('Create an account') }}</a>
+      </div>
+    </div>
+  </div>
 </section>
-<p class="notice">{{ _('Notification explanation') }}</p>
-<section class="stats card-grid">
-  <article class="card"><strong>{{ statistics['trip_count'] }}</strong><span>{{ _('Trips') }}</span></article>
-  <article class="card"><strong>{{ statistics['completed_count'] }}</strong><span>{{ _('Completed') }}</span></article>
-  <article class="card"><strong>{{ statistics['user_count'] }}</strong><span>{{ _('Members') }}</span></article>
-</section>
+<div class="container home-content">
+  <form class="home-search card" id="ride-search" method="get" action="{{ url_for('trips.search') }}" aria-label="{{ _('Search trips') }}">
+    <div>{{ area_filter('origin_area_id', 'Origin', 'All origins', areas) }}</div>
+    <div>{{ area_filter('destination_area_id', 'Destination', 'All destinations', areas) }}</div>
+    <label>{{ _('Date') }}{{ date_input() }}</label>
+    <button type="submit">{{ _('Search trips') }}</button>
+  </form>
+  <div class="home-overview">
+    <section class="home-stats" aria-label="{{ _('Campus Ride Match activity') }}">
+      <div><strong>{{ statistics['trip_count'] }}</strong><span>{{ _('Trips') }}</span></div>
+      <div><strong>{{ statistics['completed_count'] }}</strong><span>{{ _('Completed') }}</span></div>
+      <div><strong>{{ statistics['user_count'] }}</strong><span>{{ _('Members') }}</span></div>
+    </section>
+    <section class="home-guide">
+      <h2>{{ _('How shared trips work') }}</h2>
+      <ol>
+        <li><h3>{{ _('Find a trip') }}</h3><p>{{ _('Look for a route and time that fit your plans.') }}</p></li>
+        <li><h3>{{ _('Request to join') }}</h3><p>{{ _('The trip publisher reviews your request.') }}</p></li>
+        <li><h3>{{ _('Arrange your pickup') }}</h3><p>{{ _('Once accepted, use the trip details to get in touch.') }}</p></li>
+      </ol>
+    </section>
+  </div>
+</div>
 {% endblock %}

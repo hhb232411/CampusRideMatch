@@ -1,0 +1,8 @@
+
+{% extends 'base.html' %}
+{% block content %}
+<div class="auth-layout">
+  <div class="auth-aside" aria-hidden="true"></div>
+  <section class="auth-content">{% block auth %}{% endblock %}</section>
+</div>
+{% endblock %}

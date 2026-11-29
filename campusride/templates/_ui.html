@@ -1,0 +1,36 @@
+
+{% macro brand() -%}
+<a class="brand" href="{{ url_for('index') }}">CampusRideMatch</a>
+{%- endmacro %}
+
+{% macro status(value) -%}<span class="badge {{ value|lower }}">{{ _(value) }}</span>{%- endmacro %}
+
+{% macro route(origin, destination, origin_detail='', destination_detail='', show_labels=false) -%}
+<div class="route-line">
+  <div class="route-stop"><span class="stop-marker"></span><div>{% if show_labels %}<span class="stop-label">{{ _('Pickup') }}</span>{% endif %}<strong>{{ origin }}</strong>{% if origin_detail %}<small>{{ origin_detail }}</small>{% endif %}</div></div>
+  <div class="route-stop"><span class="stop-marker"></span><div>{% if show_labels %}<span class="stop-label">{{ _('Drop-off') }}</span>{% endif %}<strong>{{ destination }}</strong>{% if destination_detail %}<small>{{ destination_detail }}</small>{% endif %}</div></div>
+</div>
+{%- endmacro %}
+
+{% macro navlink(endpoint, label) -%}
+<a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ _(label) }}</a>
+{%- endmacro %}
+
+{% macro empty(title) -%}
+<div class="empty-state"><p>{{ _(title) }}</p>{{ caller() if caller is defined }}</div>
+{%- endmacro %}
+
+{% macro area_filter(field, label, placeholder, areas) %}
+<label for="{{ field }}">{{ _(label) }}</label>
+<select id="{{ field }}" class="searchable-area-select" name="{{ field }}" data-search-placeholder="{{ _('Search area') }}" data-no-results="{{ _('No matching areas') }}">
+  <option value="">{{ _(placeholder) }}</option>
+  {% for area in areas %}<option value="{{ area['id'] }}"{% if request.args.get(field) == area['id']|string %} selected{% endif %}>{{ area['name'] }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{% macro date_input(value='', minimum=none, required=false, disabled=false) -%}
+<span class="date-field"{% if not value %} data-empty{% endif %}>
+  <input type="date" name="trip_date" value="{{ value }}"{% if minimum %} min="{{ minimum }}"{% endif %}{% if required %} required{% endif %}{% if disabled %} disabled{% endif %}>
+  <span class="date-placeholder" aria-hidden="true">yyyy/mm/dd</span>
+</span>
+{%- endmacro %}

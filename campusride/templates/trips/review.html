@@ -1,11 +1,15 @@
+
 {% extends 'base.html' %}
-{% block title %}{{ _('Leave a review') }} - Campus Ride Match{% endblock %}
+{% block title %}{{ _('Leave a review') }} · CampusRideMatch{% endblock %}
 {% block content %}
-<div class="form-card narrow"><h1>{{ _('Leave a review') }}</h1><p>{{ _('Completed trip') }} #{{ trip['id'] }} · {{ trip['trip_date'] }}</p>
-<form method="post">
-  <label>{{ _('Participant') }}<select name="reviewee_id" required><option value="">{{ _('Choose') }}</option>{% for target in targets %}<option value="{{ target['id'] }}">{{ target['display_name'] }}</option>{% endfor %}</select></label>
-  <label>{{ _('Rating') }}<select name="rating" required>{% for value in range(5, 0, -1) %}<option value="{{ value }}">{{ value }} / 5</option>{% endfor %}</select></label>
-  <label>{{ _('Comment') }}<textarea name="comment" maxlength="1000" rows="5">{{ request.form.get('comment', '') }}</textarea></label>
-  <button>{{ _('Submit review') }}</button>
-</form></div>
+<div class="review-page">
+  <a class="back-link" href="{{ url_for('trips.detail', trip_id=trip['id']) }}">{{ _('Trip details') }}</a>
+  <header class="page-heading"><div><h1>{{ _('Leave a review') }}</h1><p>{{ _('Completed trip') }} #{{ trip['id'] }} <span>{{ trip['trip_date'] }}</span></p></div></header>
+  <form method="post" class="card review-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ _('Participant') }}<select name="reviewee_id" required><option value="">{{ _('Choose') }}</option>{% for target in targets %}<option value="{{ target['id'] }}" {% if request.form.get('reviewee_id') == target['id']|string %}selected{% endif %}>{{ target['display_name'] }}</option>{% endfor %}</select></label>
+    <label>{{ _('Rating') }}<select name="rating" required>{% for value in range(5, 0, -1) %}<option value="{{ value }}" {% if request.form.get('rating') == value|string %}selected{% endif %}>{{ value }} / 5</option>{% endfor %}</select></label>
+    <label>{{ _('Comment') }}<textarea name="comment" maxlength="1000" rows="5">{{ request.form.get('comment', '') }}</textarea></label>
+    <button type="submit">{{ _('Submit review') }}</button>
+  </form>
+</div>
 {% endblock %}

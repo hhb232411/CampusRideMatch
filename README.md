@@ -1,141 +1,119 @@
-# Campus Ride Match
 
-A CityU DSC5003 **Track 1: Database Application Development** project. Campus Ride Match helps campus community members find compatible journeys, request participation and coordinate after a publisher accepts. The focus is relational design, SQL, transactional consistency and measured query performance.
+# CampusRideMatch
 
-## Key Features
+CampusRideMatch helps students and staff share rides between campus and nearby meeting points. Publish a trip, search by route and time, and request a seat. The publisher can accept the request, and both users can follow the trip in their personal history. English and Simplified Chinese are available in the app.
 
-- Registration, login, profiles and English/Chinese pages.
-- Publish and edit trips; search fixed areas, dates and overlapping time intervals.
-- Request, accept, reject, withdraw and remove participation, with consistent seat counts.
-- Cancel/complete trips while preserving history; review actual members of completed trips.
-- Personal trip/request histories, in-app notifications and SQL-based Insights.
+Developed for **City University of Hong Kong · DSC5003 Track 1 — Database Application Development**. The project uses Python, Flask, Jinja and SQLite, with HTML, CSS and a small amount of JavaScript.
 
-A seat is **one additional participant**, separate from the publisher's party size. Notifications stay inside the application; automatic email is not implemented. Expiry uses server-local time, with the end minute inclusive. This is a local course prototype, not a production transport service.
+[Run locally](#run-locally) · [Database design](#database-design) · [Performance](#performance) · [Credits](#credits)
 
-## Technology Stack
+## Interface
 
-Python **3.10+** (clean reproduction verified on **3.12.2**), Flask 3.1.x, Werkzeug, SQLite via Python's standard library, Jinja, HTML/CSS and minimal JavaScript. No ORM or separate frontend build is required. Dependencies are in [requirements.txt](requirements.txt); optional charting dependencies are in [requirements-evaluation.txt](requirements-evaluation.txt).
+Screenshots captured in Microsoft Edge at 1920 × 1080 using the bundled fictional seed data.
 
-## Project Structure
+[![CampusRideMatch homepage with the campus illustration and route search](docs/screenshots/home.png)](docs/screenshots/home.png)
 
-```text
-campusride/             Flask routes, SQL, templates and static assets
-schema.sql             Seven tables, constraints and indexes
-seed.sql               Fictional accounts and areas
-sql/sample_queries.sql Eight teaching SELECT examples
-tests/                 34 integration, correctness and evaluation tests
-scripts/               Data generation, benchmarking and figure tools
-docs/                  Design, ER model, evaluation and delivery status
-docs/evaluation/       Two original runs: SQL, plans, raw CSVs and figures
-instance/.gitkeep      Runtime database directory; no database is shipped
-app.py / run.py        Application entry points
-```
+| Search trips | Trip detail |
+| --- | --- |
+| [![Trip search with date and route filters and available-seat results](docs/screenshots/search-trips.png)](docs/screenshots/search-trips.png) | [![Trip detail with pickup and drop-off points, time window and remaining seats](docs/screenshots/trip-detail.png)](docs/screenshots/trip-detail.png) |
 
-## Installation and Setup
+[![Insights dashboard with trip totals, status distribution and route rankings](docs/screenshots/insights.png)](docs/screenshots/insights.png)
 
-Clone the public repository and enter the project directory. Alternatively, extract the supplied source ZIP and enter the directory containing `app.py`.
+## Run locally
 
-```text
+Use **Python 3.10+**. Open a terminal in your extracted folder that contains `app.py`. To get the project from GitHub, clone it first.
+
+```bash
 git clone https://github.com/hhb232411/CampusRideMatch.git
 cd CampusRideMatch
 ```
 
-Create a clean virtual environment:
+Create a virtual environment inside the project folder.
 
-```text
+```bash
 python -m venv .venv
 ```
 
-Activate it using the command for your shell:
+Activate the virtual environment using one of these commands.
 
-```powershell
-# Windows PowerShell; if script activation is restricted, use .venv/Scripts/python.exe directly
-.venv/Scripts/Activate.ps1
-```
+| Shell | Command |
+| --- | --- |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows Command Prompt | `.venv\Scripts\activate.bat` |
+| macOS or Linux | `source .venv/bin/activate` |
+
+If PowerShell blocks activation, use `.\.venv\Scripts\python.exe` in place of `python` below. Install the dependencies, initialize a fresh local database, and start Flask.
 
 ```bash
-# macOS / Linux
-source .venv/bin/activate
-```
-
-Install the application dependencies:
-
-```text
 python -m pip install -r requirements.txt
-```
-
-No external database server, API key or `.env` file is required. A local session secret is generated in `instance/.secret_key` on first use. Do not commit that file or local databases. The application can alternatively read `CAMPUSRIDE_SECRET_KEY`; never put a real value in the repository.
-
-## Database Initialization
-
-**Run only in a fresh extracted/cloned project with no data to preserve:**
-
-```text
 python -m flask --app app init-db --with-seed
 python -m flask --app app audit-db
-```
-
-Initialization replaces the local database at `instance/campusride.sqlite`. It loads fictional accounts, the fixed-area catalog and 20 example trips using dates relative to initialization. Repeating `init-db` destroys that local database's current records. For an existing database that needs a schema upgrade, use `python -m flask --app app migrate-db` instead; do not use initialization as a migration.
-
-Seed-only accounts: `alice`, `bob`, `carol`; all use **`password123`**. Names, example-domain emails and phone strings are fictional fixtures, not real contact information. Use them only in a local classroom demonstration. The separate video sandbox uses different credentials, documented in its recording guide.
-
-## Running the Application
-
-```text
 python -m flask --app app --no-debug run --host 127.0.0.1 --port 5000
 ```
 
-Open **http://127.0.0.1:5000/**. Keep this terminal running; Ctrl+C stops the server. This command keeps debug mode off. Log in, open Search, Publish, My trips, Requests, Notifications and Insights. The initial database includes completed and full trips as well as open ones; use an open future trip for requests.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Use `alice`, `bob` or `carol` with the local demo password `password123`. The seed creates 20 example trips with dates relative to initialization. Each available seat is for one additional participant, separate from the publisher’s party. Notifications appear in the app.
 
-## Running Tests
+**Use `init-db` on a fresh local copy.** It replaces the local database at `instance/campusride.sqlite`. To upgrade an existing database, use `python -m flask --app app migrate-db`. The app generates a local session key on first use. Keep `instance/` private.
 
-```text
+### Tests
+
+```bash
 python -m unittest discover -s tests -v
 ```
 
-The suite contains **34 tests**: 18 application tests, 11 correctness regressions and 5 evaluation tests. Database writes occur in isolated temporary/in-memory databases. The evaluation tests include a tiny 88-timing smoke fixture; they do not overwrite or rerun the two saved full experiments. Final clean-copy results are summarized in [validation notes](docs/VALIDATION.md).
+The suite contains 34 tests and uses isolated test databases. It covers request and trip lifecycles, permissions, rollback and seat consistency, and regression checks for the evaluation queries. `audit-db` checks foreign keys and cross-table business rules for the current local database.
 
-For database checking, `audit-db` includes foreign-key and cross-table business checks. SQLite's structural check can also be run locally:
+### Recording sandbox
 
-```text
-python -c "import sqlite3; c=sqlite3.connect('file:instance/campusride.sqlite?mode=ro',uri=True); print(c.execute('PRAGMA integrity_check').fetchall()); print(c.execute('PRAGMA foreign_key_check').fetchall()); c.close()"
-```
+The separate `VIDEO_HANDOFF.zip` contains the Windows setup and per-clip recovery scripts, a recording guide, and the single-presenter script. Extract `VIDEO_HANDOFF/` next to `app.py`, then follow its `RECORDING_GUIDE.md`. It starts an isolated demo on port 5055 and stores its data in its own `.runtime/` directory.
 
-Expected output is `ok` for integrity and an empty foreign-key result. An audit detects defined inconsistencies; it is not proof of every possible business rule.
+## Database design
 
-## Database Design and SQL
+Seven tables store users, fixed areas, trips, match requests, participation records, notifications and reviews. A trip may have a history of requests and participation. Accepting the last seat uses a SQLite `BEGIN IMMEDIATE` transaction to recheck availability, reserve the seat, update the trip and request, add the participant, and create a notification in one commit.
 
-The seven tables are `users`, `location_areas`, `trips`, `match_requests`, `trip_participants`, `notifications` and `reviews`. The schema declares 14 foreign keys, eight non-unique performance indexes and two partial unique indexes; SQLite also retains its ordinary unique/primary-key access paths.
+### Conceptual ER Diagram
 
-`BEGIN IMMEDIATE`, state rechecks, conditional updates and rollback protect multi-table lifecycle writes. Database constraints, application checks and the audit have distinct responsibilities. See:
+The Chen-style model distinguishes a request to join from the resulting participation and separates the roles of reviewer and reviewee.
 
-- [Database design and normalization](docs/DATABASE_DESIGN.md)
-- [ER model with all attributes](docs/ER_DIAGRAM.md) and [report ER figure](docs/figures/er-model.png)
-- [Technical design](docs/TECHNICAL_DESIGN.md) and [architecture figure](docs/figures/architecture.png)
-- [Teaching SQL examples](sql/sample_queries.sql) and actual route queries in [trips.py](campusride/trips.py)
+[![Conceptual Chen ER diagram with entities, attributes and relationships](docs/figures/conceptual-er-diagram.png)](docs/figures/conceptual-er-diagram.png)
 
-The teaching queries use illustrative IDs and filters, so result counts depend on the dataset. They are not the benchmark workload.
+### Relational Schema Diagram
 
-## Performance Evaluation
+The seven-table schema shows primary and foreign keys, including the link from `trip_participants.request_id` to `match_requests.id`.
 
-The saved experiment uses **100, 1,000 and 5,000 trips** and actual application SQL. Two runs contain **31,680 timed executions**, with warmups, repeated rounds and balanced condition order. The reduced condition removes eight specified non-unique indexes, retaining integrity indexes and automatic indexing.
+<a href="docs/figures/relational-schema-diagram.png"><img src="docs/figures/relational-schema-diagram.png" alt="Relational schema showing table keys and references" width="530"></a>
 
-At 5,000 trips, primary-run reduced/full time ratios are **3.06** for filtered search and **2.36** for incoming requests. Browse performance does **not** improve consistently across runs. Measurements cover warmed SELECT execution and fetching, not whole-site latency or concurrent capacity.
+[Editable conceptual diagram](docs/figures/conceptual-er-diagram.drawio) · [Database design and normalization](docs/DATABASE_DESIGN.md) · [Technical architecture](docs/TECHNICAL_DESIGN.md) · [Sample SQL](sql/sample_queries.sql)
 
-Read [Evaluation and Results](docs/EVALUATION.md), the [primary evidence](docs/evaluation/main-2026-11-10/), [repeat evidence](docs/evaluation/repeat-2026-11-10/) and [figures](docs/evaluation/figures/). No rerun is needed to inspect them. Tool usage can be inspected without timing an experiment:
+## Performance
 
-```text
-python scripts/evaluate_queries.py --help
-python scripts/generate_test_data.py --help
-```
+The saved experiments timed application SELECT queries and fetched all result rows at **100, 1,000 and 5,000 trips**. The reduced configuration removes eight non-unique performance indexes and retains the indexes that enforce uniqueness. Results below are ratios of reduced-configuration to full-configuration median SQL times at 5,000 trips.
 
-Chart generation additionally requires `python -m pip install -r requirements-evaluation.txt`. Reproduction commands and safeguards are documented in EVALUATION.md; use new output directories, never the saved evidence directories.
+| Query | Primary run | Repeat run |
+| --- | ---: | ---: |
+| Filtered trip search | 3.06× | 3.24× |
+| Incoming requests | 2.36× | 2.54× |
 
-## Links to Report and Video
+[![Measured index comparison at 5,000 trips, including both recorded runs](docs/evaluation/figures/index_comparison.png)](docs/evaluation/figures/index_comparison.png)
 
-- **Report:** `CampusRideMatch-report.pdf` is supplied separately in the final delivery with editable LaTeX. Team/contribution/link placeholders remain; it is not yet a submission-ready PDF.
-- The source repository is publicly available on [GitHub](https://github.com/hhb232411/CampusRideMatch).
-- **Video:** **TO BE COMPLETED — recording, upload and accessible URL pending.**
-- [Deliverable status and recording handoff](docs/DELIVERABLES.md)
+[![Measured SQL query time across three dataset sizes](docs/evaluation/figures/query_scaling.png)](docs/evaluation/figures/query_scaling.png)
 
-The recording materials are distributed separately to keep the repository compact. Copy the supplied `VIDEO_HANDOFF` directory into this project root before using its commands; it runs a protected, independent demo database. Do not copy an existing business database or secret into this source tree.
+The two runs contain 31,680 recorded timings. See the [method, limitations, and raw evidence](docs/EVALUATION.md). Figure reproduction uses the optional dependencies in [requirements-evaluation.txt](requirements-evaluation.txt).
+
+## Repository layout
+
+| Location | Contents |
+| --- | --- |
+| `campusride/` | Flask routes, query code, Jinja templates and static assets |
+| `schema.sql`, `seed.sql` | SQLite schema and fictional seed data |
+| `sql/`, `tests/` | Example queries and automated tests |
+| `docs/` | Design diagrams, screenshots and performance evidence |
+| `scripts/` | Evaluation data generator, benchmark runner and figure tools |
+
+## Credits
+
+- The campus illustration was supplied by the project team. The local WebP version appears on the home and sign-in pages. [Illustration asset](campusride/static/campus-illustration.webp)
+- The application uses system fonts and project-local styles and scripts. Tabler served as a visual reference. [Tabler demo](https://preview.tabler.io/)
+- Flask and its related libraries are installed from the dependency files, and SQLite is accessed through Python’s standard library. [Pallets](https://palletsprojects.com/) · [SQLite copyright and licensing](https://sqlite.org/copyright.html)
+- The conceptual diagram is editable in draw.io. Matplotlib was used to render the recorded benchmark results. Playwright operated Microsoft Edge for browser checks and screenshots. [draw.io](https://www.drawio.com/) · [Matplotlib license](https://matplotlib.org/stable/project/license.html) · [Playwright for Python](https://playwright.dev/python/)
+- OpenAI Codex assisted with UI refinement, diagram layout, documentation, browser verification and release preparation.

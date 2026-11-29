@@ -1,49 +1,129 @@
+
 {% extends 'base.html' %}
-{% block title %}{{ _('Trip') }} {{ trip['id'] }} - Campus Ride Match{% endblock %}
+{% from '_ui.html' import route, status with context %}
+{% block title %}{{ _('Trip') }} {{ trip['id'] }} · CampusRideMatch{% endblock %}
 {% block content %}
-<div class="page-heading"><div><h1>{{ trip['origin_area'] }} → {{ trip['destination_area'] }}</h1><p class="muted">{{ _('Published by') }} {{ trip['publisher_name'] }} · {{ _('Rating') }} {{ trip['publisher_rating'] or _('not rated') }} ({{ trip['publisher_review_count'] }})</p></div><span class="badge {{ trip['status']|lower }}">{{ _(trip['status']) }}</span></div>
-<div class="two-column">
-  <section class="card details">
-    <h2>{{ _('Trip details') }}</h2>
-    <dl>
-      <dt>{{ _('Date') }}</dt><dd>{{ trip['trip_date'] }}</dd>
-      <dt>{{ _('Acceptable time') }}</dt><dd>{{ trip['start_time'] }}–{{ trip['end_time'] }}</dd>
-      <dt>{{ _('Pickup') }}</dt><dd>{{ trip['origin_area'] }}{% if trip['origin_detail'] %} — {{ trip['origin_detail'] }}{% endif %}</dd>
-      <dt>{{ _('Drop-off') }}</dt><dd>{{ trip['destination_area'] }}{% if trip['destination_detail'] %} — {{ trip['destination_detail'] }}{% endif %}</dd>
-      <dt>{{ _('Publisher party size') }}</dt><dd>{{ trip['publisher_party_size'] }}</dd>
-      <dt>{{ _('Current people') }}</dt><dd>{{ trip['publisher_party_size'] + trip['active_participant_count'] }}</dd>
-      <dt>{{ _('Seats remaining') }}</dt><dd>{{ trip['available_seats'] }} / {{ trip['seat_capacity'] }}</dd>
-    </dl>
-    {% if g.user %}
-      <div class="actions">
-      {% if g.user['id'] == trip['publisher_id'] %}
-        {% if trip['status'] in ['Open', 'Full'] %}<a class="button secondary" href="{{ url_for('trips.edit', trip_id=trip['id']) }}">{{ _('Edit') }}</a>
-        <form method="post" action="{{ url_for('trips.cancel_trip', trip_id=trip['id']) }}"><button class="danger" data-confirm="{{ _('Cancel this trip?') }}">{{ _('Cancel trip') }}</button></form>
-        <form method="post" action="{{ url_for('trips.complete_trip', trip_id=trip['id']) }}"><button data-confirm="{{ _('Mark this trip completed?') }}">{{ _('Complete trip') }}</button></form>{% endif %}
-      {% elif (not viewer_participation or viewer_participation['status'] != 'Active') and (not viewer_request or viewer_request['status'] not in ['Pending', 'Accepted']) and trip['status'] == 'Open' and not trip_expired %}
-        <form method="post" action="{{ url_for('trips.send_request', trip_id=trip['id']) }}"><button>{{ _('Request to join') }}</button></form>
-      {% elif (not viewer_participation or viewer_participation['status'] != 'Active') and (not viewer_request or viewer_request['status'] not in ['Pending', 'Accepted']) and trip['status'] == 'Full' %}
-        <span class="unavailable-label">{{ _('Full · Join requests are closed') }}</span>
-      {% elif viewer_participation and viewer_participation['status'] == 'Active' %}
-        <span>{{ _('Participation') }}: <strong>{{ _('Active') }}</strong></span>
-      {% elif viewer_request %}
-        <span>{{ _('Your request') }}: <strong>{{ _(viewer_request['status']) }}</strong></span>
-        {% if viewer_request['status'] == 'Pending' %}<form method="post" action="{{ url_for('trips.cancel_request', request_id=viewer_request['id']) }}"><button class="secondary">{{ _('Cancel request') }}</button></form>{% endif %}
-      {% endif %}
-      {% if trip_expired and trip['status'] in ['Open', 'Full'] %}<span class="unavailable-label">{{ _('This trip has expired; join requests are closed.') }}</span>{% endif %}
-      {% if trip['status'] == 'Completed' %}<a class="button" href="{{ url_for('trips.review', trip_id=trip['id']) }}">{{ _('Leave a review') }}</a>{% endif %}
+{% set trip_status = trip['status'] %}
+{% set is_publisher = g.user and g.user['id'] == trip['publisher_id'] %}
+{% set is_active = viewer_participation and viewer_participation['status'] == 'Active' %}
+{% set has_open_request = viewer_request and viewer_request['status'] in ['Pending', 'Accepted'] %}
+{% set is_manageable = trip_status in ['Open', 'Full'] %}
+{% set can_join = trip_status == 'Open' and trip['available_seats'] > 0 and not trip_expired and not has_open_request and not is_active and not is_publisher %}
+<a class="back-link" href="{{ url_for('trips.search') }}">{{ _('Search trips') }}</a>
+<header class="page-heading"><h1>{{ _('Trip details') }}</h1></header>
+<div class="detail-layout">
+  <div class="detail-stack">
+    <section class="card detail-route" aria-label="{{ _('Route') }}">
+      <div class="trip-meta"><time datetime="{{ trip['trip_date'] }}">{{ trip['trip_date'] }}</time><strong>{{ trip['start_time'] }}–{{ trip['end_time'] }}</strong></div>
+      {{ route(trip['origin_area'], trip['destination_area'], trip['origin_detail'] or _('Specific pickup not set'), trip['destination_detail'] or _('Specific drop-off not set'), show_labels=true) }}
+      <div class="publisher person">
+        <div><small>{{ _('Published by') }}</small><strong>{{ trip['publisher_name'] }}</strong></div>
+        <span class="publisher-rating">{{ _('Rating') }} <strong>{{ trip['publisher_rating'] or _('not rated') }} ({{ trip['publisher_review_count'] }})</strong></span>
       </div>
-    {% else %}<p><a href="{{ url_for('auth.login') }}">{{ _('Log in') }}</a> {{ _('to request this trip.') }}</p>{% endif %}
-  </section>
-  <section class="card">
-    <h2>{{ _('Participants') }}</h2>
-    {% if participants %}<ul class="plain-list">{% for p in participants %}<li><span>{{ p['display_name'] }} <span class="badge">{{ _(p['status']) }}</span></span>
-      {% if g.user and g.user['id'] == trip['publisher_id'] and p['status'] == 'Active' and trip['status'] in ['Open', 'Full'] %}<form method="post" action="{{ url_for('trips.remove_participant', participant_id=p['id']) }}"><button class="small danger" data-confirm="{{ _('Remove this participant?') }}">{{ _('Remove') }}</button></form>{% endif %}</li>{% endfor %}</ul>
-    {% else %}<p class="muted">{{ _('No accepted participants yet.') }}</p>{% endif %}
-    {% if viewer_participation and viewer_participation['status'] == 'Active' and trip['status'] in ['Open', 'Full'] %}<form method="post" action="{{ url_for('trips.leave_trip', participant_id=viewer_participation['id']) }}"><button class="danger">{{ _('Leave trip') }}</button></form>{% endif %}
-  </section>
+    </section>
+    <section class="card detail-people">
+      <div class="section-heading">
+        <h2>{{ _('Participants') }}</h2>
+        {% if is_publisher and is_manageable %}<a class="text-link" href="{{ url_for('trips.requests_dashboard') }}">{{ _('Requests') }}</a>{% endif %}
+      </div>
+      {% if participants %}
+        <ul class="plain-list">
+          {% for p in participants %}
+            <li>
+              <div class="participant-name"><strong>{{ p['display_name'] }}</strong>{{ status(p['status']) }}</div>
+              {% if is_publisher and p['status'] == 'Active' and is_manageable %}
+              <form method="post" action="{{ url_for('trips.remove_participant', participant_id=p['id']) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="small danger" data-confirm="{{ _('Remove this participant?') }}">{{ _('Remove') }}</button>
+              </form>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">{{ _('No accepted participants yet.') }}</p>
+      {% endif %}
+    </section>
+  </div>
+  <div class="detail-stack">
+    <section class="card seat-panel">
+      <div class="seat-total {{ trip_status|lower }}">
+        <div><h2>{{ _('Seats remaining') }}</h2><div class="seat-value"><strong>{{ trip['available_seats'] }}</strong><span>/ {{ trip['seat_capacity'] }}</span></div></div>
+        {{ status(trip_status) }}
+      </div>
+      <dl class="data-pairs">
+        <dt>{{ _('Publisher party size') }}</dt><dd>{{ trip['publisher_party_size'] }}</dd>
+        <dt>{{ _('Current people') }}</dt><dd>{{ trip['publisher_party_size'] + trip['active_participant_count'] }}</dd>
+      </dl>
+      {% if is_active or viewer_request %}
+      <section class="viewer-status" aria-label="{{ _('Your request') if viewer_request else _('Participation') }}">
+        {% if viewer_request %}<div><strong>{{ _('Your request') }}</strong>{{ status(viewer_request['status']) }}</div>{% endif %}
+        {% if is_active %}<div><strong>{{ _('Participation') }}</strong>{{ status('Active') }}</div>{% endif %}
+      </section>
+      {% endif %}
+      {% if trip_expired and is_manageable %}
+        <p class="trip-action-note">{{ _('This trip has expired; join requests are closed.') }}</p>
+      {% elif trip_status == 'Full' and not (is_active or has_open_request or is_publisher) %}
+        <p class="trip-action-note full">{{ _('Full · Join requests are closed') }}</p>
+      {% endif %}
+      <div class="actions trip-actions">
+        {% if is_publisher and is_manageable %}
+          <a class="button secondary" href="{{ url_for('trips.edit', trip_id=trip['id']) }}">{{ _('Edit') }}</a>
+          <form method="post" action="{{ url_for('trips.complete_trip', trip_id=trip['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button data-confirm="{{ _('Mark this trip completed?') }}"{% if trip['trip_date'] > today %} disabled aria-describedby="complete-trip-note"{% endif %}>{{ _('Complete trip') }}</button>
+          </form>
+          <form method="post" action="{{ url_for('trips.cancel_trip', trip_id=trip['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="danger" data-confirm="{{ _('Cancel this trip?') }}">{{ _('Cancel trip') }}</button>
+          </form>
+        {% elif can_join and g.user %}
+          <form method="post" action="{{ url_for('trips.send_request', trip_id=trip['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button>{{ _('Request to join') }}</button>
+          </form>
+        {% elif can_join %}
+          <a class="button" href="{{ url_for('auth.login') }}">{{ _('Log in to request') }}</a>
+        {% elif viewer_request and viewer_request['status'] == 'Pending' and not is_active %}
+          <form method="post" action="{{ url_for('trips.cancel_request', request_id=viewer_request['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="secondary">{{ _('Cancel request') }}</button>
+          </form>
+        {% endif %}
+        {% if is_active and is_manageable %}
+          <form method="post" action="{{ url_for('trips.leave_trip', participant_id=viewer_participation['id']) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="danger">{{ _('Leave trip') }}</button>
+          </form>
+        {% endif %}
+        {% if trip_status == 'Completed' and (is_active or (is_publisher and trip['active_participant_count'])) %}
+          <a class="button" href="{{ url_for('trips.review', trip_id=trip['id']) }}">{{ _('Leave a review') }}</a>
+        {% endif %}
+      </div>
+      {% if is_publisher and is_manageable and trip['trip_date'] > today %}
+        <p class="muted trip-action-help" id="complete-trip-note">{{ _('A future trip cannot be completed.') }}</p>
+      {% endif %}
+    </section>
+    {% if can_see_publisher_contact %}
+    <section class="card contact">
+      <h2>{{ _('Publisher contact') }}</h2>
+      <p><strong>{{ trip['publisher_name'] }}</strong><br>{{ trip['publisher_email'] }}{% if trip['publisher_phone'] %} · {{ trip['publisher_phone'] }}{% endif %}</p>
+      <small>{{ _('Visible because your request was accepted and your participation is active.') }}</small>
+    </section>
+    {% endif %}
+    {% if visible_contacts %}
+    <section class="card contact">
+      <h2>{{ _('Participant contacts') }}</h2>
+      {% for c in visible_contacts %}<p><strong>{{ c['display_name'] }}</strong><br>{{ c['email'] }}{% if c['phone'] %} · {{ c['phone'] }}{% endif %}</p>{% endfor %}
+      <small>{{ _('Visible only to the trip publisher.') }}</small>
+    </section>
+    {% endif %}
+  </div>
 </div>
-{% if can_see_publisher_contact %}<section class="card contact"><h2>{{ _('Publisher contact') }}</h2><p>{{ trip['publisher_name'] }} · {{ trip['publisher_email'] }}{% if trip['publisher_phone'] %} · {{ trip['publisher_phone'] }}{% endif %}</p><small>{{ _('Visible because your request was accepted and your participation is active.') }}</small></section>{% endif %}
-{% if visible_contacts %}<section class="card contact"><h2>{{ _('Participant contacts') }}</h2>{% for c in visible_contacts %}<p>{{ c['display_name'] }} · {{ c['email'] }}{% if c['phone'] %} · {{ c['phone'] }}{% endif %}</p>{% endfor %}<small>{{ _('Visible only to the trip publisher.') }}</small></section>{% endif %}
-<script>for (const element of document.querySelectorAll('[data-confirm]')) { element.addEventListener('click', event => { if (!confirm(element.dataset.confirm)) event.preventDefault(); }); }</script>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <div class="actions"><button type="submit" value="dismiss" class="secondary" autofocus>{{ _('Go back') }}</button><button type="submit" value="confirm" class="danger">{{ _('Confirm') }}</button></div>
+  </form>
+</dialog>
 {% endblock %}
