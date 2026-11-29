@@ -9,7 +9,6 @@ Developed for **City University of Hong Kong · DSC5003 Track 1 — Database App
 
 ## Interface
 
-Screenshots captured in Microsoft Edge at 1920 × 1080 using the bundled fictional seed data.
 
 [![CampusRideMatch homepage with the campus illustration and route search](docs/screenshots/home.png)](docs/screenshots/home.png)
 
